@@ -25,7 +25,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 'go 1.27' #version reciente de go
+          # Leemos la versión desde el go.mod para mantener consistencia total
+          go-version-file: 'services/venues-api/go.mod'
           cache: true
           cache-dependency-path: services/venues-api/go.sum
 
