@@ -1,0 +1,47 @@
+name: CI - Go
+
+on:
+  pull_request:
+    branches: [develop, QA, main]
+  push:
+    branches: [develop, QA, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-go-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Format, test, vet and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 'go 1.27.4' #version reciente de go
+          cache: true
+          cache-dependency-path: services/venues-api/go.sum
+
+      - name: Check formatting
+        working-directory: services/venues-api
+        run: |
+          test -z "$(gofmt -l .)"
+
+      - name: Run tests
+        working-directory: services/venues-api
+        run: go test -race -cover ./...
+
+      - name: Run go vet
+        working-directory: services/venues-api
+        run: go vet ./...
+
+      - name: Build
+        working-directory: services/venues-api
+        run: go build ./...
