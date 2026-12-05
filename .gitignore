@@ -1,0 +1,18 @@
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+services/venues-api/venues-api
+
+# Entornos y secretos
+.env
+.env.local
+*.pem
+
+# IDE
+.vscode/
+.idea/
