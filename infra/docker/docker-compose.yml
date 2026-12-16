@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: venues-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: venues
+      POSTGRES_PASSWORD: venues_dev
+      POSTGRES_DB: venues_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - venues_pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U venues -d venues_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  venues_pgdata:
