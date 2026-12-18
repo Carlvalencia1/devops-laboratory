@@ -25,7 +25,6 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          # Leemos la versión desde el go.mod para mantener consistencia total
           go-version-file: 'services/venues-api/go.mod'
           cache: true
           cache-dependency-path: services/venues-api/go.sum
@@ -46,3 +45,68 @@ jobs:
       - name: Build
         working-directory: services/venues-api
         run: go build ./...
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    needs: validate
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: services/venues-api
+          push: false
+          tags: venues-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  integration:
+    name: Stack integration test
+    runs-on: ubuntu-latest
+    needs: docker
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start stack
+        working-directory: infra/docker
+        run: docker compose up -d --build
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf "http://localhost:8080/venues?city=Bogot%C3%A1" > /dev/null; then
+              echo "API ready"
+              exit 0
+            fi
+            echo "Waiting for API... ($i)"
+            sleep 2
+          done
+          echo "API did not become ready"
+          docker compose -f infra/docker/docker-compose.yml logs
+          exit 1
+
+      - name: Assert venues endpoint
+        run: |
+          BODY=$(curl -sf "http://localhost:8080/venues?city=Bogot%C3%A1")
+          echo "$BODY"
+          echo "$BODY" | grep -q "Hacienda San José"
+
+      - name: Assert validation error
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/venues")
+          echo "Status without city: $STATUS"
+          test "$STATUS" = "400"
+
+      - name: Stop stack
+        if: always()
+        working-directory: infra/docker
+        run: docker compose down -v
