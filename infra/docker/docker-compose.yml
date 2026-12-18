@@ -18,5 +18,19 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build:
+      context: ../../services/venues-api
+      dockerfile: Dockerfile
+    container_name: venues-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://venues:venues_dev@postgres:5432/venues_db?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   venues_pgdata:
